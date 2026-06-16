@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cipher Codex — Classical Encryption Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Share+Tech+Mono&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f1a;
+    --bg2: #111426;
+    --bg3: #161930;
+    --gold: #c9a84c;
+    --gold-dim: #8a6d2a;
+    --gold-pale: #f0d98a;
+    --crimson: #c94c4c;
+    --teal: #4caac9;
+    --off-white: #e8e2d4;
+    --muted: #7a7a8a;
+    --border: #2a2d44;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--off-white);
+    font-family: 'Lora', Georgia, serif;
+    line-height: 1.75;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,15,26,0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; gap: 2rem;
+    height: 56px;
+  }
+  .nav-logo {
+    font-family: 'Cinzel', serif;
+    font-weight: 900;
+    font-size: 1rem;
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    margin-right: auto;
+  }
+  nav a {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  nav a:hover { color: var(--gold); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 88vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 4rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(201,168,76,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-family: 'Cinzel', serif;
+    font-weight: 900;
+    font-size: clamp(2.4rem, 6vw, 5rem);
+    line-height: 1.05;
+    color: var(--gold-pale);
+    letter-spacing: 0.04em;
+    margin-bottom: 1.2rem;
+    text-shadow: 0 0 60px rgba(201,168,76,0.2);
+  }
+  .hero p {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 540px;
+    font-style: italic;
+  }
+  .scroll-hint {
+    position: absolute; bottom: 2.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--gold-dim);
+    letter-spacing: 0.2em;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+  /* ── SECTIONS ── */
+  section { padding: 5rem 2rem; }
+  .container { max-width: 900px; margin: 0 auto; }
+
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+  h2 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    font-weight: 600;
+    color: var(--gold-pale);
+    margin-bottom: 1.6rem;
+    line-height: 1.2;
+  }
+  h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+  p { color: #b0aaa0; margin-bottom: 1rem; }
+  p:last-child { margin-bottom: 0; }
+  strong { color: var(--off-white); }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0;
+  }
+
+  /* ── INFO CARDS ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+  }
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.8rem;
+    position: relative;
+    transition: border-color 0.25s;
+  }
+  .card:hover { border-color: var(--gold-dim); }
+  .card-icon {
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+  }
+
+  /* ── HOW IT WORKS STEPS ── */
+  .steps { margin-top: 2rem; }
+  .step {
+    display: flex; gap: 1.5rem;
+    margin-bottom: 2rem;
+    align-items: flex-start;
+  }
+  .step-num {
+    flex-shrink: 0;
+    width: 42px; height: 42px;
+    border: 1.5px solid var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--gold);
+  }
+
+  /* ── IMPORTANCE LIST ── */
+  .importance-list { margin-top: 1.8rem; }
+  .imp-item {
+    border-left: 2px solid var(--gold-dim);
+    padding: 0.8rem 1.2rem;
+    margin-bottom: 1rem;
+    background: var(--bg2);
+    border-radius: 0 4px 4px 0;
+  }
+
+  /* ── CIPHER TABS ── */
+  .cipher-section { background: var(--bg2); }
+  .tab-bar {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+    margin-bottom: 2rem;
+  }
+  .tab-btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    padding: 0.5rem 1.2rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .tab-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+  .tab-btn.active { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .cipher-desc {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.5rem;
+    margin-bottom: 1.8rem;
+  }
+  .cipher-desc h3 { margin-bottom: 0.8rem; }
+
+  /* ── INTERACTIVE TOOL ── */
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+  @media(max-width: 620px) { .tool-grid { grid-template-columns: 1fr; } }
+
+  .field label {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--off-white);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: vertical;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    border-color: var(--gold-dim);
+  }
+
+  .btn-row { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    padding: 0.6rem 1.4rem;
+    border: none; border-radius: 3px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--gold); color: var(--bg); }
+  .btn-primary:hover { background: var(--gold-pale); }
+  .btn-secondary { background: transparent; border: 1px solid var(--crimson); color: var(--crimson); }
+  .btn-secondary:hover { background: var(--crimson); color: #fff; }
+
+  .output-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.2rem;
+    min-height: 80px;
+  }
+  .output-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .output-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    color: var(--crimson);
+    word-break: break-all;
+    letter-spacing: 0.08em;
+  }
+  .output-text.decoded { color: var(--teal); }
+
+  /* ── VISUALIZATION ── */
+  .viz-area {
+    margin-top: 1.5rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.2rem;
+    overflow-x: auto;
+  }
+  .viz-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .viz-row {
+    display: flex; flex-wrap: wrap; gap: 4px;
+    margin-bottom: 0.5rem;
+    align-items: center;
+  }
+  .viz-cell {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    border-radius: 3px;
+    transition: all 0.3s;
+  }
+  .viz-cell.plain { background: var(--bg3); color: var(--off-white); border: 1px solid var(--border); }
+  .viz-cell.cipher { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid var(--gold-dim); }
+  .viz-cell.highlight { background: rgba(201,168,76,0.4); color: var(--bg); animation: pop 0.4s ease; }
+  @keyframes pop { 0%{transform:scale(0.7)} 60%{transform:scale(1.1)} 100%{transform:scale(1)} }
+  .viz-cell.space { background: transparent; border: 1px dashed #2a2a3a; color: var(--muted); }
+
+  .viz-arrow { color: var(--gold-dim); font-size: 1rem; margin: 0 0.3rem; }
+
+  .matrix-grid {
+    display: inline-grid;
+    gap: 3px;
+    margin: 0.5rem 0;
+  }
+  .matrix-cell {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--off-white);
+  }
+  .matrix-cell.row-hi { background: rgba(201,168,76,0.2); color: var(--gold); }
+  .matrix-cell.col-hi { background: rgba(201,76,76,0.2); color: var(--crimson); }
+  .matrix-cell.intersect { background: rgba(201,168,76,0.5); color: var(--bg); font-weight: bold; }
+
+  .step-log {
+    margin-top: 1rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+  .step-log span.hi { color: var(--gold); }
+  .step-log span.red { color: var(--crimson); }
+  .step-log span.teal { color: var(--teal); }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+  }
+  footer span { color: var(--gold-dim); }
+
+  @media(max-width: 600px) {
+    nav a { display: none; }
+    .hero h1 { font-size: 2rem; }
+  }
+
+  /* fade-in on load */
+  .fade-in { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .fade-in.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⊕ CIPHER CODEX</div>
+  <a href="#what">What</a>
+  <a href="#how">How</a>
+  <a href="#why">Importance</a>
+  <a href="#ciphers">Ciphers</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">Classical Cryptography</div>
+  <h1>The Art of<br>Hidden Messages</h1>
+  <p>An interactive deep-dive into the ancient science of concealing information — from Caesar's battlefield notes to the Hill matrix.</p>
+  <div class="scroll-hint">↓ &nbsp; SCROLL TO EXPLORE &nbsp; ↓</div>
+</div>
+
+<!-- WHAT IS CIPHER -->
+<section id="what">
+  <div class="container fade-in">
+    <div class="section-label">01 — Foundation</div>
+    <h2>What is a Cipher?</h2>
+    <p>A <strong>cipher</strong> is a system of rules — an algorithm — that transforms readable text (called <strong>plaintext</strong>) into an unreadable scrambled form (called <strong>ciphertext</strong>), and back again. It is the engine of encryption.</p>
+    <p>Unlike a code (which substitutes whole words or phrases), a cipher operates at the level of individual letters, numbers, or bits. The transformation is governed by a secret parameter called a <strong>key</strong>. Without the key, the ciphertext appears as meaningless noise.</p>
+    <p>Ciphers date back to ancient civilizations — Egyptian hieroglyphs, Hebrew Atbash, the Greek Scytale — and evolved through centuries of warfare, diplomacy, and trade into the complex cryptographic systems protecting every digital transaction today.</p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-icon">📜</div>
+        <h3>Plaintext</h3>
+        <p>The original, readable message. What you want to send — before any transformation is applied.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔐</div>
+        <h3>Ciphertext</h3>
+        <p>The encrypted output. Looks like noise to anyone who doesn't hold the key.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🗝️</div>
+        <h3>Key</h3>
+        <p>The secret parameter controlling the transformation. Same algorithm, different key → completely different ciphertext.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚙️</div>
+        <h3>Algorithm</h3>
+        <p>The set of mathematical rules defining how encryption and decryption are performed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- HOW DOES IT WORK -->
+<section id="how">
+  <div class="container fade-in">
+    <div class="section-label">02 — Mechanics</div>
+    <h2>How Does Encryption Work?</h2>
+    <p>Every classical cipher follows a core loop: the sender applies the cipher's rules (plus a key) to the plaintext to produce ciphertext. The receiver reverses the process — the same rules, applied in reverse, with the same key — to recover the original message.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div>
+          <h3>Choose an Algorithm</h3>
+          <p>Select the cipher system — substitution, transposition, or polyalphabetic. Both parties must agree on this in advance.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div>
+          <h3>Agree on a Key</h3>
+          <p>The key is the secret shared only between sender and receiver. For Caesar, the key is a shift number. For Playfair, it's a keyword. For Hill, it's a matrix.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div>
+          <h3>Encrypt the Plaintext</h3>
+          <p>Apply the algorithm to each letter (or block of letters) using the key. The output is the ciphertext — seemingly random characters.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div>
+          <h3>Transmit Safely</h3>
+          <p>Send the ciphertext through an insecure channel. Even if intercepted, the message cannot be read without the key.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">05</div>
+        <div>
+          <h3>Decrypt at the Other End</h3>
+          <p>The receiver applies the inverse operation with the same key to recover the original plaintext perfectly.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- IMPORTANCE -->
+<section id="why" style="background:var(--bg2);">
+  <div class="container fade-in">
+    <div class="section-label">03 — Significance</div>
+    <h2>Why Ciphers Matter</h2>
+    <p>Cryptography is the invisible infrastructure of modern life. Every time you log into a website, send a message, or make a payment, ciphers are working silently to protect you. Understanding them is understanding the foundations of digital security.</p>
+
+    <div class="importance-list">
+      <div class="imp-item">
+        <h3>🔒 Confidentiality</h3>
+        <p>Only the intended recipient can read the message. Eavesdroppers see only gibberish — protecting state secrets, medical records, financial data, and personal conversations.</p>
+      </div>
+      <div class="imp-item">
+        <h3>✅ Data Integrity</h3>
+        <p>Cryptographic techniques can detect if a message has been tampered with in transit. If a single character changes, the cipher reveals the tampering.</p>
+      </div>
+      <div class="imp-item">
+        <h3>🪪 Authentication</h3>
+        <p>Ciphers enable digital signatures — proof that a message actually came from who it claims to be from. The foundation of identity verification online.</p>
+      </div>
+      <div class="imp-item">
+        <h3>🌐 Secure Commerce</h3>
+        <p>Every HTTPS website, every credit card transaction, every online banking session relies on descendants of the classical ciphers you're about to explore.</p>
+      </div>
+      <div class="imp-item">
+        <h3>🏛️ Historical Impact</h3>
+        <p>Cryptanalysis of the Enigma machine during WWII shortened the war by an estimated two years. The Zimmermann Telegram, broken by British intelligence, brought the US into WWI. Ciphers change history.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- CIPHER TECHNIQUES -->
+<section id="ciphers">
+  <div class="container">
+    <div class="section-label fade-in">04 — Interactive Laboratory</div>
+    <h2 class="fade-in">Classical Cipher Techniques</h2>
+    <p class="fade-in">Select a cipher below to explore its history, mechanics, and try real encryption and decryption. The visualizer shows you exactly how each letter is transformed — step by step.</p>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('caesar')">Caesar</button>
+      <button class="tab-btn" onclick="showTab('monoalpha')">Monoalphabetic</button>
+      <button class="tab-btn" onclick="showTab('playfair')">Playfair</button>
+      <button class="tab-btn" onclick="showTab('hill')">Hill</button>
+    </div>
+
+    <!-- ─── CAESAR ─── -->
+    <div class="tab-content active" id="tab-caesar">
+      <div class="cipher-desc">
+        <h3>Caesar Cipher</h3>
+        <p>The oldest documented cipher, used by Julius Caesar to communicate with his generals around 58 BCE. It is a <strong>monoalphabetic substitution cipher</strong>: every letter is shifted a fixed number of positions down the alphabet. With a shift of 3, A becomes D, B becomes E, and Z wraps around to C.</p>
+        <p>Despite its simplicity, it baffled enemies who had never seen encryption before. Today it is trivially broken by trying all 25 possible shifts — a technique called <em>brute force</em>.</p>
+        <p><strong>Key:</strong> A single integer shift (1–25).<br><strong>Formula:</strong> E(x) = (x + shift) mod 26 &nbsp;|&nbsp; D(x) = (x − shift + 26) mod 26</p>
+      </div>
+
+      <div class="tool-grid">
+        <div class="field">
+          <label>Plaintext</label>
+          <textarea id="caesar-input" rows="3" placeholder="Type your message here...">HELLO WORLD</textarea>
+        </div>
+        <div class="field">
+          <label>Shift Key (1–25)</label>
+          <input type="number" id="caesar-key" value="3" min="1" max="25">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="caesarRun('enc')">Encrypt ↓</button>
+        <button class="btn btn-secondary" onclick="caesarRun('dec')">Decrypt ↑</button>
+      </div>
+      <div class="output-box">
+        <div class="output-label">Output</div>
+        <div class="output-text" id="caesar-out">—</div>
+      </div>
+      <div class="viz-area">
+        <div class="viz-title">Step-by-Step Letter Shift Visualization</div>
+        <div id="caesar-viz"></div>
+        <div class="step-log" id="caesar-log"></div>
+      </div>
+    </div>
+
+    <!-- ─── MONOALPHABETIC ─── -->
+    <div class="tab-content" id="tab-monoalpha">
+      <div class="cipher-desc">
+        <h3>Monoalphabetic Substitution Cipher</h3>
+        <p>A generalization of Caesar: instead of a uniform shift, each letter of the alphabet is mapped to a <strong>unique, arbitrary letter</strong> via a substitution key (a scrambled alphabet). There are 26! ≈ 4 × 10²⁶ possible keys — far more than Caesar's 25.</p>
+        <p>Despite the huge key space, monoalphabetic ciphers are broken by <strong>frequency analysis</strong> — in any language, certain letters appear far more often than others (E, T, A in English). By counting letter frequencies in the ciphertext, an analyst can deduce the substitution.</p>
+        <p><strong>Key:</strong> A permutation of the 26-letter alphabet.<br>Enter a keyword below — duplicate letters are removed and remaining alphabet letters are appended in order.</p>
+      </div>
+
+      <div class="tool-grid">
+        <div class="field">
+          <label>Plaintext</label>
+          <textarea id="mono-input" rows="3" placeholder="Type your message...">ATTACK AT DAWN</textarea>
+        </div>
+        <div class="field">
+          <label>Keyword (generates substitution)</label>
+          <input type="text" id="mono-key" value="CIPHER" placeholder="e.g. SECRET" maxlength="26">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="monoRun('enc')">Encrypt ↓</button>
+        <button class="btn btn-secondary" onclick="monoRun('dec')">Decrypt ↑</button>
+      </div>
+      <div class="output-box">
+        <div class="output-label">Output</div>
+        <div class="output-text" id="mono-out">—</div>
+      </div>
+      <div class="viz-area">
+        <div class="viz-title">Substitution Alphabet Map</div>
+        <div id="mono-viz"></div>
+        <div class="step-log" id="mono-log"></div>
+      </div>
+    </div>
+
+    <!-- ─── PLAYFAIR ─── -->
+    <div class="tab-content" id="tab-playfair">
+      <div class="cipher-desc">
+        <h3>Playfair Cipher</h3>
+        <p>Invented by Charles Wheatstone in 1854 but championed by Lord Playfair, this is a <strong>digraph substitution cipher</strong> — it encrypts letters in <em>pairs</em> (bigrams), making frequency analysis significantly harder. It was the first practical two-letter cipher and was used by the British in both World Wars.</p>
+        <p>The key generates a 5×5 matrix (I and J share a cell). Pairs of plaintext letters are located in the matrix, and the rules of the grid determine their ciphertext equivalents. Because pairs are encrypted together, single-letter frequency analysis fails.</p>
+        <p><strong>Key:</strong> A keyword that fills a 5×5 Polybius square.<br><strong>Rules:</strong> Same row → shift right; Same column → shift down; Rectangle → swap columns.</p>
+      </div>
+
+      <div class="tool-grid">
+        <div class="field">
+          <label>Plaintext</label>
+          <textarea id="play-input" rows="3" placeholder="Letters only, no spaces needed...">HIDE THE GOLD</textarea>
+        </div>
+        <div class="field">
+          <label>Keyword</label>
+          <input type="text" id="play-key" value="MONARCHY" placeholder="e.g. KEYWORD">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="playfairRun('enc')">Encrypt ↓</button>
+        <button class="btn btn-secondary" onclick="playfairRun('dec')">Decrypt ↑</button>
+      </div>
+      <div class="output-box">
+        <div class="output-label">Output</div>
+        <div class="output-text" id="play-out">—</div>
+      </div>
+      <div class="viz-area">
+        <div class="viz-title">Playfair 5×5 Key Matrix</div>
+        <div id="play-viz"></div>
+        <div class="step-log" id="play-log"></div>
+      </div>
+    </div>
+
+    <!-- ─── HILL ─── -->
+    <div class="tab-content" id="tab-hill">
+      <div class="cipher-desc">
+        <h3>Hill Cipher</h3>
+        <p>Invented by Lester S. Hill in 1929, this was the first cipher to use <strong>linear algebra</strong>. It encrypts blocks of letters simultaneously using matrix multiplication modulo 26. A 2×2 key matrix transforms pairs of letters into pairs of ciphertext letters.</p>
+        <p>The Hill cipher is a <em>polygraphic</em> cipher: each output letter depends on multiple input letters, making frequency analysis on individual letters or digraphs very difficult. It was used in machine-based encryption before computer cryptography emerged.</p>
+        <p><strong>Key:</strong> An invertible 2×2 matrix with entries mod 26.<br><strong>Formula:</strong> C = (K × P) mod 26 &nbsp;|&nbsp; P = (K⁻¹ × C) mod 26</p>
+      </div>
+
+      <div class="tool-grid">
+        <div class="field">
+          <label>Plaintext (letters only)</label>
+          <textarea id="hill-input" rows="3" placeholder="Letters only...">ACT</textarea>
+        </div>
+        <div class="field">
+          <label>2×2 Key Matrix (a b c d)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:0.4rem">
+            <input type="number" id="ha" value="6" placeholder="a" style="background:var(--bg);border:1px solid var(--border);color:var(--off-white);padding:0.5rem;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:0.9rem;outline:none;">
+            <input type="number" id="hb" value="24" placeholder="b" style="background:var(--bg);border:1px solid var(--border);color:var(--off-white);padding:0.5rem;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:0.9rem;outline:none;">
+            <input type="number" id="hc" value="1" placeholder="c" style="background:var(--bg);border:1px solid var(--border);color:var(--off-white);padding:0.5rem;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:0.9rem;outline:none;">
+            <input type="number" id="hd" value="13" placeholder="d" style="background:var(--bg);border:1px solid var(--border);color:var(--off-white);padding:0.5rem;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:0.9rem;outline:none;">
+          </div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--muted);margin-top:6px;">Matrix must be invertible mod 26. Default: [ 6 24 / 1 13 ]</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="hillRun('enc')">Encrypt ↓</button>
+        <button class="btn btn-secondary" onclick="hillRun('dec')">Decrypt ↑</button>
+      </div>
+      <div class="output-box">
+        <div class="output-label">Output</div>
+        <div class="output-text" id="hill-out">—</div>
+      </div>
+      <div class="viz-area">
+        <div class="viz-title">Matrix Multiplication Visualization</div>
+        <div id="hill-viz"></div>
+        <div class="step-log" id="hill-log"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span>⊕ CIPHER CODEX</span> — A Classical Cryptography Interactive Reference<br>
+  Caesar · Monoalphabetic · Playfair · Hill
+</footer>
+
+<script>
+// ── HELPERS ──
+const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function charCell(ch, cls) {
+  return `<div class="viz-cell ${cls}">${ch === ' ' ? '&nbsp;' : ch}</div>`;
+}
+
+// ── TAB SWITCHING ──
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── FADE-IN ON SCROLL ──
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
+
+// ─────────────────────────────────────────────
+// CAESAR CIPHER
+// ─────────────────────────────────────────────
+function caesarRun(mode) {
+  const text = document.getElementById('caesar-input').value.toUpperCase();
+  const shift = parseInt(document.getElementById('caesar-key').value) || 3;
+  let result = '';
+  let vizHTML = '';
+  let logHTML = '';
+
+  const rows = [[], []]; // [plain row, cipher row]
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (/[A-Z]/.test(ch)) {
+      const p = ch.charCodeAt(0) - 65;
+      let c;
+      if (mode === 'enc') {
+        c = (p + shift) % 26;
+      } else {
+        c = ((p - shift) + 26 * 10) % 26;
+      }
+      const outCh = String.fromCharCode(c + 65);
+      result += outCh;
+      rows[0].push({ch, cls:'plain'});
+      rows[1].push({ch: outCh, cls:'cipher'});
+      logHTML += `<span class="hi">${ch}</span>(${p}) ${mode==='enc'?'+':`−`}${shift} mod 26 = ${c} → <span class="red">${outCh}</span> &nbsp; `;
+      if ((i+1)%6===0) logHTML += '<br>';
+    } else {
+      result += ch;
+      rows[0].push({ch: ch==' '?'_':ch, cls:'space'});
+      rows[1].push({ch: ch==' '?'_':ch, cls:'space'});
+    }
+  }
+
+  // Build viz
+  vizHTML += `<div class="viz-row">${rows[0].map(c=>charCell(c.ch,c.cls)).join('')}</div>`;
+  vizHTML += `<div style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--gold-dim);margin:4px 0;">${mode==='enc'?`↓ shift +${shift}`:`↑ shift −${shift}`}</div>`;
+  vizHTML += `<div class="viz-row">${rows[1].map(c=>charCell(c.ch,c.cls==='cipher'?'highlight':c.cls)).join('')}</div>`;
+
+  document.getElementById('caesar-out').textContent = result || '—';
+  document.getElementById('caesar-out').className = 'output-text' + (mode==='dec'?' decoded':'');
+  document.getElementById('caesar-viz').innerHTML = vizHTML;
+  document.getElementById('caesar-log').innerHTML = logHTML;
+}
+caesarRun('enc');
+
+// ─────────────────────────────────────────────
+// MONOALPHABETIC CIPHER
+// ─────────────────────────────────────────────
+function buildMonoAlpha(keyword) {
+  keyword = keyword.toUpperCase().replace(/[^A-Z]/g,'');
+  let seen = new Set(); let key = '';
+  for (const c of keyword) { if (!seen.has(c)) { seen.add(c); key += c; } }
+  for (const c of alpha) { if (!seen.has(c)) { key += c; } }
+  return key;
+}
+
+function monoRun(mode) {
+  const text = document.getElementById('mono-input').value.toUpperCase();
+  const keyword = document.getElementById('mono-key').value || 'CIPHER';
+  const subAlpha = buildMonoAlpha(keyword);
+
+  let result = '';
+  let logHTML = '';
+
+  for (const ch of text) {
+    if (/[A-Z]/.test(ch)) {
+      let out;
+      if (mode === 'enc') {
+        out = subAlpha[alpha.indexOf(ch)];
+      } else {
+        out = alpha[subAlpha.indexOf(ch)];
+      }
+      result += out;
+      logHTML += `<span class="hi">${ch}</span>→<span class="red">${out}</span> &nbsp;`;
+    } else {
+      result += ch;
+    }
+  }
+
+  // Viz: substitution table
+  let vizHTML = `<div style="margin-bottom:0.8rem">`;
+  vizHTML += `<div class="viz-row" style="margin-bottom:2px;">`;
+  for (const c of alpha) vizHTML += charCell(c, 'plain');
+  vizHTML += `</div><div style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--gold-dim);margin:3px 0 3px 2px;">↕ substitution key: <span style="color:var(--gold)">${keyword.toUpperCase()}</span></div>`;
+  vizHTML += `<div class="viz-row">`;
+  for (const c of subAlpha) vizHTML += charCell(c, 'cipher');
+  vizHTML += `</div></div>`;
+
+  // Highlight the mapped pairs
+  vizHTML += `<div class="viz-row" style="margin-top:1rem;flex-wrap:wrap;gap:8px;">`;
+  for (const ch of text) {
+    if (/[A-Z]/.test(ch)) {
+      const out = mode==='enc' ? subAlpha[alpha.indexOf(ch)] : alpha[subAlpha.indexOf(ch)];
+      vizHTML += `<div style="text-align:center;font-family:'Share Tech Mono',monospace;font-size:0.75rem">
+        <div style="color:var(--off-white)">${ch}</div>
+        <div style="color:var(--gold-dim);font-size:0.6rem">↓</div>
+        <div style="color:var(--gold)">${out}</div>
+      </div>`;
+    }
+  }
+  vizHTML += `</div>`;
+
+  document.getElementById('mono-out').textContent = result || '—';
+  document.getElementById('mono-out').className = 'output-text' + (mode==='dec'?' decoded':'');
+  document.getElementById('mono-viz').innerHTML = vizHTML;
+  document.getElementById('mono-log').innerHTML = logHTML;
+}
+monoRun('enc');
+
+// ─────────────────────────────────────────────
+// PLAYFAIR CIPHER
+// ─────────────────────────────────────────────
+function buildPlayfairMatrix(keyword) {
+  keyword = keyword.toUpperCase().replace(/[^A-Z]/g,'').replace(/J/g,'I');
+  let seen = new Set(); let key = '';
+  for (const c of keyword) { if (!seen.has(c)) { seen.add(c); key += c; } }
+  for (const c of alpha.replace('J','')) { if (!seen.has(c)) { key += c; } }
+  const mat = [];
+  for (let r = 0; r < 5; r++) mat.push(key.slice(r*5, r*5+5).split(''));
+  return mat;
+}
+
+function playfairPos(mat, ch) {
+  ch = ch === 'J' ? 'I' : ch;
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 5; c++)
+      if (mat[r][c] === ch) return [r, c];
+  return [-1,-1];
+}
+
+function playfairPrepare(text) {
+  text = text.toUpperCase().replace(/[^A-Z]/g,'').replace(/J/g,'I');
+  let pairs = [];
+  let i = 0;
+  while (i < text.length) {
+    let a = text[i], b = text[i+1] || 'X';
+    if (a === b) { b = 'X'; i++; } else { i += 2; }
+    pairs.push([a, b]);
+  }
+  return pairs;
+}
+
+function playfairRun(mode) {
+  const rawText = document.getElementById('play-input').value;
+  const keyword = document.getElementById('play-key').value || 'MONARCHY';
+  const mat = buildPlayfairMatrix(keyword);
+  const pairs = playfairPrepare(rawText);
+  const d = mode === 'enc' ? 1 : -1;
+
+  let result = '';
+  let logHTML = '';
+  let pairLog = [];
+
+  for (const [a, b] of pairs) {
+    const [ra, ca] = playfairPos(mat, a);
+    const [rb, cb] = playfairPos(mat, b);
+    let oa, ob, rule;
+
+    if (ra === rb) {
+      oa = mat[ra][(ca + d + 5) % 5];
+      ob = mat[rb][(cb + d + 5) % 5];
+      rule = 'Same row → shift ' + (mode==='enc'?'right':'left');
+    } else if (ca === cb) {
+      oa = mat[(ra + d + 5) % 5][ca];
+      ob = mat[(rb + d + 5) % 5][cb];
+      rule = 'Same col → shift ' + (mode==='enc'?'down':'up');
+    } else {
+      oa = mat[ra][cb];
+      ob = mat[rb][ca];
+      rule = 'Rectangle → swap corners';
+    }
+    result += oa + ob;
+    pairLog.push({a, b, oa, ob, rule, ra, ca, rb, cb});
+    logHTML += `[<span class="hi">${a}${b}</span>→<span class="red">${oa}${ob}</span> <span style="color:var(--muted);font-size:0.68rem">${rule}</span>] &nbsp;`;
+  }
+
+  // Matrix viz
+  let vizHTML = `<div class="matrix-grid" style="grid-template-columns:repeat(5,28px)">`;
+  const hiR = pairLog.length ? [pairLog[0].ra, pairLog[0].rb] : [];
+  const hiC = pairLog.length ? [pairLog[0].ca, pairLog[0].cb] : [];
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const isR = hiR.includes(r), isC = hiC.includes(c);
+      const cls = (isR && isC) ? 'matrix-cell intersect' : isR ? 'matrix-cell row-hi' : isC ? 'matrix-cell col-hi' : 'matrix-cell';
+      vizHTML += `<div class="${cls}">${mat[r][c]}</div>`;
+    }
+  }
+  vizHTML += `</div>`;
+
+  if (pairLog.length) {
+    vizHTML += `<div style="margin-top:1rem;font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:var(--muted)">
+      Showing first pair: <span style="color:var(--gold)">${pairLog[0].a}${pairLog[0].b}</span> at positions 
+      (${pairLog[0].ra},${pairLog[0].ca}) and (${pairLog[0].rb},${pairLog[0].cb}) 
+      → <span style="color:var(--crimson)">${pairLog[0].oa}${pairLog[0].ob}</span> — <em>${pairLog[0].rule}</em>
+    </div>`;
+  }
+
+  document.getElementById('play-out').textContent = result || '—';
+  document.getElementById('play-out').className = 'output-text' + (mode==='dec'?' decoded':'');
+  document.getElementById('play-viz').innerHTML = vizHTML;
+  document.getElementById('play-log').innerHTML = logHTML;
+}
+playfairRun('enc');
+
+// ─────────────────────────────────────────────
+// HILL CIPHER
+// ─────────────────────────────────────────────
+function modInverse(a, m) {
+  a = ((a % m) + m) % m;
+  for (let x = 1; x < m; x++) if ((a * x) % m === 1) return x;
+  return null;
+}
+
+function hillInverse2x2(a, b, c, d) {
+  const det = ((a * d - b * c) % 26 + 26) % 26;
+  const detInv = modInverse(det, 26);
+  if (detInv === null) return null;
+  return [
+    [(d * detInv) % 26, ((-b * detInv) % 26 + 26) % 26],
+    [((-c * detInv) % 26 + 26) % 26, (a * detInv) % 26]
+  ];
+}
+
+function hillRun(mode) {
+  const text = document.getElementById('hill-input').value.toUpperCase().replace(/[^A-Z]/g,'');
+  let a = parseInt(document.getElementById('ha').value) || 6;
+  let b = parseInt(document.getElementById('hb').value) || 24;
+  let c = parseInt(document.getElementById('hc').value) || 1;
+  let d = parseInt(document.getElementById('hd').value) || 13;
+
+  let K = [[a,b],[c,d]];
+
+  if (mode === 'dec') {
+    const inv = hillInverse2x2(a,b,c,d);
+    if (!inv) {
+      document.getElementById('hill-out').textContent = 'Key matrix not invertible mod 26!';
+      return;
+    }
+    K = inv;
+  }
+
+  // Pad to even
+  let padded = text;
+  if (padded.length % 2 !== 0) padded += 'X';
+
+  let result = '';
+  let logHTML = '';
+  let vizBlocks = [];
+
+  for (let i = 0; i < padded.length; i += 2) {
+    const p1 = padded.charCodeAt(i) - 65;
+    const p2 = padded.charCodeAt(i+1) - 65;
+    const c1 = (K[0][0]*p1 + K[0][1]*p2) % 26;
+    const c2 = (K[1][0]*p1 + K[1][1]*p2) % 26;
+    const ch1 = String.fromCharCode(c1+65);
+    const ch2 = String.fromCharCode(c2+65);
+    result += ch1 + ch2;
+    vizBlocks.push({p1, p2, c1, c2, in1:padded[i], in2:padded[i+1], out1:ch1, out2:ch2});
+    logHTML += `[<span class="hi">${padded[i]}${padded[i+1]}</span> (${p1},${p2}) × K = (${c1},${c2}) → <span class="red">${ch1}${ch2}</span>] &nbsp;`;
+  }
+
+  // Viz
+  let vizHTML = `<div style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center;">`;
+  // Key matrix
+  vizHTML += `<div>
+    <div class="viz-title" style="margin-bottom:0.5rem">${mode==='dec'?'Inverse ':''}Key Matrix K</div>
+    <div class="matrix-grid" style="grid-template-columns:repeat(2,36px)">
+      <div class="matrix-cell row-hi">${K[0][0]}</div>
+      <div class="matrix-cell row-hi">${K[0][1]}</div>
+      <div class="matrix-cell">${K[1][0]}</div>
+      <div class="matrix-cell">${K[1][1]}</div>
+    </div>
+  </div>`;
+
+  if (vizBlocks.length > 0) {
+    const b0 = vizBlocks[0];
+    vizHTML += `<div style="font-family:'Share Tech Mono',monospace;font-size:1.2rem;color:var(--gold-dim)">×</div>`;
+    vizHTML += `<div>
+      <div class="viz-title" style="margin-bottom:0.5rem">First Block</div>
+      <div class="matrix-grid" style="grid-template-columns:36px">
+        <div class="matrix-cell col-hi">${b0.p1} <span style="font-size:0.55rem;color:var(--muted)">(${b0.in1})</span></div>
+        <div class="matrix-cell">${b0.p2} <span style="font-size:0.55rem;color:var(--muted)">(${b0.in2})</span></div>
+      </div>
+    </div>`;
+    vizHTML += `<div style="font-family:'Share Tech Mono',monospace;font-size:1.2rem;color:var(--gold-dim)">=</div>`;
+    vizHTML += `<div>
+      <div class="viz-title" style="margin-bottom:0.5rem">Output (mod 26)</div>
+      <div class="matrix-grid" style="grid-template-columns:36px">
+        <div class="matrix-cell intersect">${b0.c1} <span style="font-size:0.55rem">(${b0.out1})</span></div>
+        <div class="matrix-cell intersect">${b0.c2} <span style="font-size:0.55rem">(${b0.out2})</span></div>
+      </div>
+    </div>`;
+  }
+  vizHTML += `</div>`;
+
+  document.getElementById('hill-out').textContent = result || '—';
+  document.getElementById('hill-out').className = 'output-text' + (mode==='dec'?' decoded':'');
+  document.getElementById('hill-viz').innerHTML = vizHTML;
+  document.getElementById('hill-log').innerHTML = logHTML;
+}
+hillRun('enc');
+
+// ── LIVE KEY UPDATE ──
+document.getElementById('caesar-key').addEventListener('input', () => caesarRun('enc'));
+document.getElementById('mono-key').addEventListener('input', () => monoRun('enc'));
+document.getElementById('play-key').addEventListener('input', () => playfairRun('enc'));
+['ha','hb','hc','hd'].forEach(id => document.getElementById(id).addEventListener('input', () => hillRun('enc')));
+</script>
+</body>
+</html>
